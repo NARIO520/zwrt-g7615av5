@@ -289,7 +289,8 @@ jobs:
         working-directory: ZWRT
         run: |
           set -o pipefail
-          make -j"$(nproc)" 2>&1 | tee build.log
+          # 临时诊断：mac80211 两次无声失败，V=s 抓真实编译错误（定位后移除）
+          make -j"$(nproc)" V=s 2>&1 | tee build.log
           df -h /
 
       - name: Verify kernel BTF and image packages
