@@ -117,7 +117,7 @@ jobs:
           fi
           echo "✓ 工作树干净，未对上游源码做任何修改"
 
-      - name: Temp patch: mac80211 trace.h missing string.h include (remove after upstream fix)
+      - name: Temp patch - mac80211 trace.h missing string.h include (remove after upstream fix)
         working-directory: ZWRT
         run: |
           # backports-6.18.55 net/mac80211/trace.h calls strncpy without including
