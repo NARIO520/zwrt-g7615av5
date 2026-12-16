@@ -124,8 +124,9 @@ jobs:
           # <linux/string.h>; fatal under -Werror with the full kernel config.
           # quilt auto-applies patches under package/kernel/mac80211/patches/build/.
           cp ../patches/440-mac80211-trace-string-include.patch \
-            package/kernel/mac80211/patches/build/
-          ls -l package/kernel/mac80211/patches/build/ | tail -3
+             ../patches/441-mac80211-trace-strncpy-declare.patch \
+             package/kernel/mac80211/patches/build/
+          ls -l package/kernel/mac80211/patches/build/ | tail -4
 
       - name: Detect upstream version
         working-directory: ZWRT
@@ -299,8 +300,7 @@ jobs:
         working-directory: ZWRT
         run: |
           set -o pipefail
-          # 临时诊断：mac80211 无声死亡复现（V=s 抓真实错误，诊断后移除）
-          make -j"$(nproc)" V=s 2>&1 | tee build.log
+          make -j"$(nproc)" 2>&1 | tee build.log
           df -h /
 
       - name: Verify kernel BTF and image packages
@@ -476,7 +476,8 @@ jobs:
             | cut -d' ' -f2- \
             | while read -r tag; do
                 echo "删除旧 Release: $tag"
-                gh release delete "$tag" --repo "$REPO" --cleanup-tag --yes
+                gh release delete "$tag" --repo "$REPO" --cleanup-tag --yes \
+                  || echo "  skip $tag（tag ref 已不存在，仅 Release 对象残留，不影响构建）"
               done
           echo "清理完成：每个机型保留最新 3 份"
 
