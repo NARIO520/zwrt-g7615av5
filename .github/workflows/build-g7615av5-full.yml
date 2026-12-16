@@ -67,12 +67,13 @@ jobs:
 
       - name: Add swap (防止并发编译被 OOM kill)
         run: |
-          # 尽力而为：任何一步失败都不阻断构建
-          if [ ! -f /swapfile ]; then
-            sudo fallocate -l 8G /swapfile \
-              || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192 \
-              || echo "::warning::无法创建 swapfile，跳过"
-          fi
+          # runner 会被复用：上一场构建可能留下已挂载的旧 /swapfile，
+          # 必须先 swapoff 再删掉重建，否则 mkswap/swapon 会报 busy 而静默降级。
+          sudo swapoff /swapfile 2>/dev/null || true
+          sudo rm -f /swapfile
+          sudo fallocate -l 12G /swapfile \
+            || sudo dd if=/dev/zero of=/swapfile bs=1M count=12288 \
+            || echo "::warning::无法创建 swapfile，跳过"
           if [ -f /swapfile ]; then
             sudo chmod 600 /swapfile || true
             sudo mkswap /swapfile || true
@@ -300,7 +301,8 @@ jobs:
         working-directory: ZWRT
         run: |
           set -o pipefail
-          make -j"$(nproc)" 2>&1 | tee build.log
+          # V=s：诊断 mac80211 无声死亡（疑似 OOM 或残留编译错误），确认后移除
+          make -j"$(nproc)" V=s 2>&1 | tee build.log
           df -h /
 
       - name: Verify kernel BTF and image packages
