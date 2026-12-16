@@ -2,7 +2,7 @@
 
 GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN G7615AV5**（FTTR Wi-Fi 6 主网关，HW V2.0）固件。
 
-**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。唯一例外是构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
+**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。plain 版为完全零改动构建；唯一例外是 full 版构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
 
 ## 机型信息
 
@@ -37,7 +37,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
 
-**临时补丁**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.55 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。plain 与 full 构建前都会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）。这是唯一一处非上游内容，上游修复后删除即可。
+**临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.55 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 工作流**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 工作流不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
 
 full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_INFO_BTF`；
 编译后会校验 manifest 中 12 个包全部进镜像、内核 BTF 已落地，缺一即失败。

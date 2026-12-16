@@ -1,7 +1,7 @@
 name: Build ZWRT G7615AV5 full (12 plugins)
 
 # 在纯上游源码上编入 8 组插件（12 个包），不注入 files/、不改源码；
-# 唯一例外是 patches/442 mac80211 临时兼容补丁（见下方 Temp patch 步骤）：
+# 唯一例外是仅 full 版应用的 patches/442 mac80211 临时兼容补丁（见下方 Temp patch 步骤）：
 #   luci-app-zte-iptv (+ zte-iptv-omcproxy / zte-iptv-msd)  package/zte/
 #   luci-app-prism                                          package/fxfall/luci-app-prism
 #   luci-app-flowproxy                                      package/fxfall/luci-app-flowproxy
@@ -131,7 +131,7 @@ jobs:
             git diff --stat
             exit 1
           fi
-          echo "✓ 克隆工作树干净（下一步只追加 patches/442 mac80211 临时补丁）"
+          echo "✓ 克隆工作树干净（下一步仅 full 版追加 patches/442 mac80211 临时补丁）"
 
       - name: "Temp patch - mac80211 trace.h: replace removed strncpy with strscpy (remove after upstream fix)"
         working-directory: ZWRT
@@ -142,7 +142,7 @@ jobs:
           # strscpy() (already used by LOCAL_ASSIGN in the same file) and pull in
           # <linux/string.h>. quilt auto-applies patches under
           # package/kernel/mac80211/patches/build/.
-          # 这是本仓库唯一一处对上游的改动（README 已注明），上游修复后删除。
+          # 这是 full 版唯一一处对上游的改动（README 已注明）；plain 版不应用，上游修复后删除。
           test -f ../patches/442-mac80211-trace-use-strscpy.patch
           cp ../patches/442-mac80211-trace-use-strscpy.patch \
              package/kernel/mac80211/patches/build/

@@ -153,10 +153,18 @@ def main() -> int:
     run_link = f"[{run_label}]({args.run_url})" if args.run_url else run_label
 
     lines: list[str] = []
+    if has_full and has_plain:
+        build_note = ("plain 版为纯上游零改动编译；full 版额外应用 1 个临时 mac80211 "
+                      "编译兼容补丁（`442-mac80211-trace-use-strscpy`）。")
+    elif has_full:
+        build_note = ("仅额外应用 1 个临时 mac80211 编译兼容补丁"
+                      "（`442-mac80211-trace-use-strscpy`）。")
+    else:
+        build_note = ""
     lines.append(
         f"**{args.device_label}** ZWRT 固件（{variant_desc}），"
         f"以上游 [`{args.upstream}`](https://github.com/{args.upstream}) 为基础纯编译，"
-        f"仅额外应用 1 个临时 mac80211 编译兼容补丁（`442-mac80211-trace-use-strscpy`）。"
+        f"{build_note}"
     )
     lines.append("")
     lines.append("| 项目 | 内容 |")
@@ -178,16 +186,21 @@ def main() -> int:
         "`nf_flow_table → fnoffload → npu` 三层硬件加速、ZFP 四分区微码、zte-core 7 包解耦）"
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
-    lines.append("- 仅选择机型（plain）或追加插件（full）；额外临时应用 1 个 mac80211 兼容补丁"
-                 "（内核 7.3.9 移除 `strncpy`，上游修复后移除）")
+    if has_full:
+        lines.append("- 仅选择机型（plain）或追加插件（full）；"
+                     "临时 mac80211 兼容补丁仅 full 版应用"
+                     "（内核 7.3.9 移除 `strncpy`，上游修复后移除），plain 版零改动")
+    else:
+        lines.append("- 仅选择机型（plain）：完全纯上游编译，未对源码做任何修改")
     lines.append("")
     lines.append("### 插件信息")
     lines.append("")
     if has_plain:
-        lines.append("**plain 版**（默认文件名）：上游默认，无额外插件。")
+        lines.append("**plain 版**（默认文件名）：上游默认，无额外插件、无任何源码改动（纯上游零补丁）。")
         lines.append("")
     if has_full:
-        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 8 组插件（12 个包）：")
+        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 8 组插件（12 个包）"
+                     "（构建前临时应用 `442-mac80211-trace-use-strscpy` 兼容补丁）：")
         lines.append("")
         lines.extend(f"- {g}" for g in PLUGIN_GROUPS)
         lines.append("")

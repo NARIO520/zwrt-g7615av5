@@ -1,8 +1,7 @@
 name: Build ZWRT G7615AV5
 
-# 克隆 fxfall/ZWRT，不注入 files/、不改源码，只用 target/device 三行 .config 选机型。
-# 唯一例外：构建前把 patches/442-mac80211-trace-use-strscpy.patch 拷入上游
-# package/kernel/mac80211/patches/build/（内核 7.3.9 移除 strncpy，上游修复后移除）。
+# 纯上游编译：克隆 fxfall/ZWRT，不打补丁、不注入 files/、不改任何源码，
+# 只用 target/device 三行 .config 选机型（mac80211 临时补丁仅 full 工作流应用）。
 #
 # 构建与发布拆成两个 job：publish job 按机型共享 concurrency 锁，
 # plain / full 两套工作流的发布步骤严格串行，避免同时改写同一个 Release。
@@ -105,30 +104,15 @@ jobs:
           echo "tag_date=$TAG_DATE" >> "$GITHUB_OUTPUT"
           git log -1 --format='%h %ad %s' --date=iso
 
-      - name: Verify upstream clone is clean (before temporary patch)
+      - name: Verify upstream is unmodified
         working-directory: ZWRT
         run: |
           if ! git diff --quiet; then
-            echo "::error::上游源码在打临时补丁前已有改动，请检查 clone 步骤"
+            echo "::error::上游源码被修改，违背纯上游编译原则"
             git diff --stat
             exit 1
           fi
-          echo "✓ 克隆工作树干净（下一步只追加 patches/442 mac80211 临时补丁）"
-
-      - name: "Temp patch - mac80211 trace.h: replace removed strncpy with strscpy (remove after upstream fix)"
-        working-directory: ZWRT
-        run: |
-          # backports-6.18.55 net/mac80211/trace.h still calls strncpy(), which
-          # kernel 7.3.9 removed (no declaration, no exported symbol), so modpost
-          # fails with "symbol 'strncpy' undefined". Replace that call with
-          # strscpy() (already used by LOCAL_ASSIGN in the same file) and pull in
-          # <linux/string.h>. quilt auto-applies patches under
-          # package/kernel/mac80211/patches/build/.
-          # 这是本仓库唯一一处对上游的改动（README 已注明），上游修复后删除。
-          test -f ../patches/442-mac80211-trace-use-strscpy.patch
-          cp ../patches/442-mac80211-trace-use-strscpy.patch \
-             package/kernel/mac80211/patches/build/
-          ls -l package/kernel/mac80211/patches/build/ | tail -4
+          echo "✓ 工作树干净，未对上游源码做任何修改"
 
       - name: Detect upstream version
         working-directory: ZWRT
