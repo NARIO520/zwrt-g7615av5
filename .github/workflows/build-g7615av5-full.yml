@@ -118,7 +118,7 @@ jobs:
           fi
           echo "✓ 工作树干净，未对上游源码做任何修改"
 
-      - name: Temp patch - mac80211 trace.h: replace removed strncpy with strscpy (remove after upstream fix)
+      - name: "Temp patch - mac80211 trace.h: replace removed strncpy with strscpy (remove after upstream fix)"
         working-directory: ZWRT
         run: |
           # backports-6.18.55 net/mac80211/trace.h still calls strncpy(), which
