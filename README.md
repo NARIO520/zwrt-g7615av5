@@ -2,7 +2,7 @@
 
 GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN G7615AV5**（FTTR Wi-Fi 6 主网关，HW V2.0）固件。
 
-**纯上游编译**：直接克隆上游 `next`，不打补丁、不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。
+**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。唯一例外是构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
 
 ## 机型信息
 
@@ -21,8 +21,8 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 
 | 工作流 | 内容 | Release tag |
 |---|---|---|
-| `Build ZWRT G7615AV5` | 上游默认配置（plain） | `zwrt-G7615AV5-<日期>-<sha>` |
-| `Build ZWRT G7615AV5 full (12 plugins)` | 额外编入 8 组插件（full） | `zwrt-G7615AV5-<日期>-<sha>`（与 plain 共用） |
+| `Build ZWRT G7615AV5` | 上游默认配置（plain） | `zwrt-G7615AV5-<上游提交日期>-<sha>` |
+| `Build ZWRT G7615AV5 full (12 plugins)` | 额外编入 8 组插件（full） | `zwrt-G7615AV5-<上游提交日期>-<sha>`（与 plain 共用） |
 
 两套固件**合并发布到同一个 Release**：plain 为原名，full 版文件名带 `-full` 后缀，可按需选刷。
 
@@ -37,6 +37,8 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
 
+**临时补丁**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.55 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。plain 与 full 构建前都会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）。这是唯一一处非上游内容，上游修复后删除即可。
+
 full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_INFO_BTF`；
 编译后会校验 manifest 中 12 个包全部进镜像、内核 BTF 已落地，缺一即失败。
 
@@ -46,8 +48,9 @@ full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_
 
 - **Actions → 选对应工作流 → Run workflow**
 - 编译成功后**自动发布到 Releases**（tag 见上表），同名 tag 重复构建会覆盖资产
-- `tag` 输入可选：留空自动生成，填了则用你的 tag
+- `tag` 输入可选：留空自动生成（日期取上游 commit 的 UTC 日期，plain / full 无论如何排队都得到同一个 tag），填了则用你的 tag
 - 修改 `.md` 或工作流文件本身不会触发构建
+- plain 与 full 的**发布阶段共享并发锁串行执行**：先完成的一方先建 Release，后完成的一方在锁内下载 Release 现有资产、合并生成 notes 再写回，避免互相覆盖；只保留最新 **3 份** Release（按 Release 实际创建时间清理，自定义 tag 的 Release 也计入）
 
 ## 产物
 
@@ -56,9 +59,9 @@ full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_
 - `*squashfs-sysupgrade.bin` — 网页升级（保留配置刷写）；full 版同名加 `-full` 后缀
 - `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用，**仅 plain 版提供**）
 
-Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 无额外插件，full 含 8 组共 12 个包）与固件 sha256 校验值（`sha256sums` / manifest / profiles.json 不再作为附件发布）。
+Release 只保留固件文件；Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（按 Release 实际包含的 plain/full 变体生成）与固件 sha256 校验值（`sha256sums` / manifest / profiles.json 不再作为附件发布）。
 
-产物名带上游短 SHA，例如 `zwrt-G7615AV5-1a2b3c4`。
+Actions artifact 名为 `zwrt-G7615AV5-{plain,full}-<上游短 SHA>`，Release tag 为 `zwrt-G7615AV5-<上游提交日期>-<上游短 SHA>`。
 
 ## 刷机红线
 
@@ -75,3 +78,4 @@ TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/f
 
 若某次构建成功但发布步骤失败/被跳过，用 `Backfill release from artifact` 工作流：
 填入该次 run 的 **run id**（不是 run number）和 tag，runner 会把那次 artifact 直接发成 Release。
+上游 `sha` / 版本号优先取自产物里的 meta JSON；若目标 Release 已存在，会先拉取其现有资产再重写 notes，不会丢掉另一变体的记录（发布锁与常规构建共用，避免并发写）。
