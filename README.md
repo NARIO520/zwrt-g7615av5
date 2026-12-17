@@ -15,7 +15,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 | 光口 | Combo PON（XG-PON / GPON / 10G-EPON，GN28L95 BOSA） |
 | 网口 | 1× 2.5G（RTL8226B）+ 3× 1G + 双 USB |
 | Wi-Fi | MediaTek MT7916 DBDC Wi-Fi 6（mac80211/mt76 原生驱动） |
-| 定位 | 上游唯一硬件验证机型（FTTR 主网关） |
+| 定位 | 上游标注已实测机型（FTTR 主网关） |
 
 ## 两个构建版本
 
@@ -37,9 +37,9 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
 
-**临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.55 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 工作流**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 工作流不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
+**临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.67 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 工作流**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 工作流不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
 
-full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_DEBUG_INFO_BTF`；
+full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_KERNEL_DEBUG_INFO_BTF=y`；
 编译后会校验 manifest 中 12 个包全部进镜像、内核 BTF 已落地，缺一即失败。
 
 注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `luci-app-zte-mesh` + `zte-meshd`（FTTR/Mesh 设备标配），plain 版即带 Mesh 界面。
@@ -71,11 +71,11 @@ TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/f
 ## 注意
 
 - 免费 runner（2 核 / 14 GB 可用）单次编译约 1–1.5 小时，`timeout-minutes: 355`。
-- `dl/` 目录做了 actions/cache，第二次起编译明显变快。
+- `dl/` 与 `.ccache` 均做了 actions/cache（ccache 上限 2G，plain / full 共享同机型缓存），第二次起编译明显变快；发布阶段会自动清理旧缓存，每个仓库只保留最新 2 份 `dl` + 2 份 `ccache`。
 - 本仓库不保存任何账号密码，属于纯公开构建配置。
 
 ## 补发 Release
 
 若某次构建成功但发布步骤失败/被跳过，用 `Backfill release from artifact` 工作流：
-填入该次 run 的 **run id**（不是 run number）和 tag，runner 会把那次 artifact 直接发成 Release。
+需填写 4 个必填项：该次 run 的 **run id**（不是 run number）、Release tag、机型展示名 `device_label`（如 `G7615AV5`）、机型代号 `device`（如 `zte_g7615av5`），runner 会把那次 artifact 直接发成 Release。
 上游 `sha` / 版本号优先取自产物里的 meta JSON；若目标 Release 已存在，会先拉取其现有资产再重写 notes，不会丢掉另一变体的记录（发布锁与常规构建共用，避免并发写）。
