@@ -34,7 +34,6 @@ PLUGIN_GROUPS = [
     "`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd` — ZTE IPTV（二层桥 / fw4 组播代理 / MSD Hub）",
     "`luci-app-prism` — 轻量透明代理路由 + NPU TUN 直通",
     "`luci-app-flowproxy` — FlowProxy 流量分流",
-    "`dae` — eBPF 透明代理（内核已启用 BTF）",
     "`mcfast` — 组播入口 eBPF 快转",
     "`luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）",
     "`luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器",
@@ -236,7 +235,7 @@ def main() -> int:
         lines.append("**plain 版**（默认文件名）：上游默认，无额外插件、无任何源码改动（纯上游零补丁）。")
         lines.append("")
     if has_full:
-        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 8 组插件（12 个包）"
+        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（11 个包）"
                      "（构建前临时应用 `442-mac80211-trace-use-strscpy` 兼容补丁）：")
         lines.append("")
         lines.extend(f"- {g}" for g in PLUGIN_GROUPS)

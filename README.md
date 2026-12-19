@@ -24,16 +24,15 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 | 变体 | 内容 | Release tag |
 |---|---|---|
 | plain | 上游默认配置 | `zwrt-G7615AV5-<上游提交日期>-<sha>` |
-| full | 额外编入 8 组插件（12 个包） | 同 plain（共用同一 tag / Release） |
+| full | 额外编入 7 组插件（11 个包） | 同 plain（共用同一 tag / Release） |
 
 两套固件**合并发布到同一个 Release**：plain 为原名，full 版文件名带 `-full` 后缀，可按需选刷。两个变体互不影响：某个变体失败时，已成功的变体仍会正常发布。
 
-**full 版额外编入的 8 组插件**（12 个包，都是上游树内置包，无 feed、无源码改动）：
+**full 版额外编入的 7 组插件**（11 个包，都是上游树内置包，无 feed、无源码改动）：
 
 - `luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd` — ZTE IPTV（二层桥 / 组播代理 / MSD Hub）
 - `luci-app-prism` — 轻量透明代理 + NPU TUN 直通
 - `luci-app-flowproxy` — 流量分流
-- `dae` — eBPF 透明代理
 - `mcfast` — 组播入口 eBPF 快转
 - `luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）
 - `luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器
@@ -41,8 +40,8 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 
 **临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.67 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 变体**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 变体不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
 
-full 版为支持 eBPF 额外启用宿主 LLVM 工具链与内核 `CONFIG_KERNEL_DEBUG_INFO_BTF=y`；
-编译后会校验 manifest 中 12 个包全部进镜像、内核 BTF 已落地，缺一即失败。
+full 版为支持 eBPF（mcfast）额外启用宿主 LLVM 工具链（不再启用内核 BTF）；
+编译后会校验 manifest 中 11 个包全部进镜像，缺一即失败。
 
 注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `luci-app-zte-mesh` + `zte-meshd`（FTTR/Mesh 设备标配），plain 版即带 Mesh 界面。
 
