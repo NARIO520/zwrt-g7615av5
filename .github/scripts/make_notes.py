@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """生成 ZWRT Release 说明（单机型：plain / full 变体共用同一 Release）。
 
-由构建 workflow 的 publish 步骤调用：
-- --meta    本变体构建时写出的 meta JSON（版本信息）
-- --dist    本变体固件目录（out/，优先级最高，sha256 现算）
-- --other   另一变体固件目录（reltmp/ 或 existing/，从 Release 下载，按文件名补齐缺失项）
+由构建 workflow 的 publish 步骤调用（合并工作流后一次发布全部已成功变体）：
+- --meta    产物目录中任一变体的 meta JSON（仅用于版本号等字段）
+- --dist    本次发布的产物目录（out/，含所有成功变体的 zip，优先级最高，sha256 现算）
+- --other   从 Release 拉回的全部资产目录（reltmp/ 或 existing/，按文件名补齐缺失项）
 
-两个变体的 publish 步骤都会调用本脚本。publish 任务按机型加 concurrency 锁串行执行，
-后跑完的一方会把 Release 上已存在的全部资产一并纳入，notes 覆盖两个变体；
-即使只有一个变体成功，notes 也只描述实际存在的变体。
+notes 按 --dist 与 --other 中实际存在的资产动态生成：
+两个变体都成功时覆盖两个变体，只有一个变体成功时只描述该变体。
 
 用法：
     python3 .github/scripts/make_notes.py \
