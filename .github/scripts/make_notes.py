@@ -168,7 +168,7 @@ def main() -> int:
     has_plain = "plain" in variants
     variant_names: list[str] = []
     if has_plain:
-        variant_names.append("plain 上游默认版")
+        variant_names.append("plain 上游默认 + 审计 2 包")
     if has_full:
         variant_names.append("full 含插件版")
     variant_desc = " + ".join(variant_names)
@@ -190,7 +190,7 @@ def main() -> int:
 
     lines: list[str] = []
     if has_full and has_plain:
-        build_note = ("plain 版为纯上游零改动编译；full 版额外应用 1 个临时 mac80211 "
+        build_note = ("plain 版仅通过 .config 追加审计 2 包（源码零改动）；full 版额外应用 1 个临时 mac80211 "
                       "编译兼容补丁（`442-mac80211-trace-use-strscpy`）。")
     elif has_full:
         build_note = ("仅额外应用 1 个临时 mac80211 编译兼容补丁"

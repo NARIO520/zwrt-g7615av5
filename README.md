@@ -2,7 +2,7 @@
 
 GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN G7615AV5**（FTTR Wi-Fi 6 主网关，HW V2.0）固件。
 
-**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。plain 版为完全零改动构建；唯一例外是 full 版构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
+**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。plain 版为上游默认配置 + 审计 2 包（不改任何源码、零补丁）；唯一例外是 full 版构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
 
 ## 机型信息
 
