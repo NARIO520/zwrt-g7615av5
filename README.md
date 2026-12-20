@@ -37,7 +37,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `luci-app-flowproxy` — 流量分流
 - `mcfast` — 组播入口 eBPF 快转
 - `luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）
-- `luci-app-zte-mesh` + `zte-meshd` — 统一 Wi-Fi Mesh / 多 OEM 直接入网 / FTTR 控制器
+- `luci-app-zmesh` + `zmeshd` — 硬件无关 ZMesh Mesh 控制平面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
 
 **临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.67 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 变体**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 变体不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
@@ -45,7 +45,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 full 版为支持 eBPF（mcfast）额外启用宿主 LLVM 工具链（不再启用内核 BTF）；
 编译后会校验 manifest 中 11 个包全部进镜像，缺一即失败。
 
-注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `luci-app-zte-mesh` + `zte-meshd`（FTTR/Mesh 设备标配），plain 版即带 Mesh 界面。
+注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `zmesh-agent`（FTTR/Mesh 受控端标配）；plain 版保留上游默认，full 版另加 `luci-app-zmesh` + `zmeshd` 控制端与界面。
 
 ## 触发方式
 
