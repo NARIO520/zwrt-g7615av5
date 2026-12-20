@@ -24,28 +24,28 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 | 变体 | 内容 | Release tag |
 |---|---|---|
 | plain | 上游默认配置 + 审计插件（2 个包） | `zwrt-G7615AV5-<上游提交日期>-<sha>` |
-| full | 额外编入 7 组插件（16 个包） | 同 plain（共用同一 tag / Release） |
+| full | 额外编入 7 组插件（17 个包） | 同 plain（共用同一 tag / Release） |
 
 两套固件**合并发布到同一个 Release**：plain 为原名，full 版文件名带 `-full` 后缀，可按需选刷。两个变体互不影响：某个变体失败时，已成功的变体仍会正常发布。
 
 **plain 版** = 上游默认配置 + 仅 `luci-app-zte-audit` + `zte-audit` 这 1 组 2 个包（配置里除这两个包外与上游默认完全一致，仍生成 `initramfs.itb`；编译后校验 manifest 中包含这两个包，缺一即失败）。
 
-**full 版额外编入的 7 组插件**（16 个包，都是上游树内置包，无 feed、无源码改动）：
+**full 版额外编入的 7 组插件**（17 个包，都是上游树内置包，无 feed、无源码改动）：
 
 - `luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd` — ZTE IPTV（二层桥 / 组播代理 / MSD Hub）
 - `luci-app-prism` — 轻量透明代理 + NPU TUN 直通
 - `luci-app-flowproxy` — 流量分流
 - `mcfast` — 组播入口 eBPF 快转
 - `luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）
-- `luci-app-zmesh` + `zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `zmesh-agent` + `prplmesh` + `prplmesh-helper` — 完整 Mesh 套件：ZMesh 控制面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）、受控端微代理与 prplMesh EasyMesh R2 控制器/代理
+- `luci-app-zmesh` + `zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `zmesh-agent` + `prplmesh` + `prplmesh-helper` + `wpad-openssl` — 完整 Mesh 套件：ZMesh 控制面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）、受控端微代理与 prplMesh EasyMesh R2 控制器/代理（完整版 wpad 提供 WPS / 802.11k-v-r / STA 模式）
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
 
 **临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.67 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 变体**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 变体不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
 
 full 版为支持 eBPF（mcfast）额外启用宿主 LLVM 工具链（不再启用内核 BTF）；
-编译后会校验 manifest 中 16 个包全部进镜像，缺一即失败。
+编译后会校验 manifest 中 17 个包全部进镜像，缺一即失败。
 
-注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `zmesh-agent`（FTTR/Mesh 受控端标配）；plain 版保留上游默认，full 版另加 `luci-app-zmesh` + `zmeshd` 控制端与界面。
+注：该机型上游默认已含 `zte-fttrd` + `luci-app-zte-fttr` + `zmesh-agent` + `wpad-openssl`（FTTR/Mesh/Wi-Fi 标配）；plain 版保留上游默认，full 版另加 `luci-app-zmesh` + `zmeshd` + `prplmesh` 等 Mesh 控制端与界面（17 个包清单中 `zmesh-agent`、`wpad-openssl` 与上游默认重合）。
 
 ## 触发方式
 
@@ -63,7 +63,7 @@ full 版为支持 eBPF（mcfast）额外启用宿主 LLVM 工具链（不再启�
   - 压缩包内含：`*squashfs-sysupgrade*.bin`、`*initramfs.itb`（**仅 plain 版提供**）、`*.manifest`、`profiles.json`、`sha256sums`
 - 解压后在该目录执行 `sha256sum -c sha256sums` 即可校验固件、manifest 与 profiles.json（`sha256sums` 按最终文件名重新生成）
 
-Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 含 2 个审计包、full 含 7 组共 16 个包，按实际发布的变体动态生成）与压缩包 sha256 校验值。
+Release notes 含版本说明（ZWRT 版本 / ImmortalWrt 基线 / 内核）、插件信息（plain 含 2 个审计包、full 含 7 组共 17 个包，按实际发布的变体动态生成）与压缩包 sha256 校验值。
 
 Actions artifact 名为 `zwrt-G7615AV5-{plain,full}-<上游短 SHA>`，Release tag 为 `zwrt-G7615AV5-<上游提交日期>-<上游短 SHA>`。
 
