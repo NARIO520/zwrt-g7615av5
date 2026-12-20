@@ -36,7 +36,7 @@ PLUGIN_GROUPS = [
     "`luci-app-flowproxy` — FlowProxy 流量分流",
     "`mcfast` — 组播入口 eBPF 快转",
     "`luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）",
-    "`luci-app-zmesh` + `zmeshd` — 硬件无关 ZMesh Mesh 控制平面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）",
+    "`luci-app-zmesh` + `zmeshd` + `prplmesh` + `prplmesh-helper` — 硬件无关 ZMesh Mesh 控制平面 + prplMesh EasyMesh 控制器/代理（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）",
     "`luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）",
 ]
 
@@ -223,7 +223,7 @@ def main() -> int:
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
     if has_full:
-        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，11 个包）；"
+        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，13 个包）；"
                      "临时 mac80211 兼容补丁仅 full 版应用"
                      "（内核 7.3.9 移除 `strncpy`，上游修复后移除），plain 版零改动")
     else:
@@ -237,7 +237,7 @@ def main() -> int:
         lines.append(f"- {PLUGIN_GROUPS[-1]}")
         lines.append("")
     if has_full:
-        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（11 个包）"
+        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（13 个包）"
                      "（构建前临时应用 `442-mac80211-trace-use-strscpy` 兼容补丁）：")
         lines.append("")
         lines.extend(f"- {g}" for g in PLUGIN_GROUPS)
