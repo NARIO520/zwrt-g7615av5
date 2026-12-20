@@ -223,16 +223,18 @@ def main() -> int:
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
     if has_full:
-        lines.append("- 仅选择机型（plain）或追加插件（full）；"
+        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，11 个包）；"
                      "临时 mac80211 兼容补丁仅 full 版应用"
                      "（内核 7.3.9 移除 `strncpy`，上游修复后移除），plain 版零改动")
     else:
-        lines.append("- 仅选择机型（plain）：完全纯上游编译，未对源码做任何修改")
+        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）：未对源码做任何修改")
     lines.append("")
     lines.append("### 插件信息")
     lines.append("")
     if has_plain:
-        lines.append("**plain 版**（默认文件名）：上游默认，无额外插件、无任何源码改动（纯上游零补丁）。")
+        lines.append("**plain 版**（默认文件名）：上游默认 + 审计插件（2 个包）、无任何源码改动（纯上游零补丁）：")
+        lines.append("")
+        lines.append(f"- {PLUGIN_GROUPS[-1]}")
         lines.append("")
     if has_full:
         lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（11 个包）"

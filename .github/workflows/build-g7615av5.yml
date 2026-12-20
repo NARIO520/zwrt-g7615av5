@@ -3,7 +3,8 @@ name: Build ZWRT G7615AV5
 # 单工作流全量构建：一个 workflow 内用 matrix 并行编译全部变体，最后统一发布到同一个 Release。
 #
 # plain（matrix: plain）—— 纯上游编译：克隆 fxfall/ZWRT，不打补丁、不注入 files/、不改源码，
-#   只用 target/device 三行 .config 选机型，生成 sysupgrade.bin + initramfs.itb。
+#   只用 .config 选机型并追加 2 个审计包（luci-app-zte-audit + zte-audit），
+#   生成 sysupgrade.bin + initramfs.itb，编译后校验 manifest 含这两个包。
 # full（matrix: full）—— 在纯上游源码上编入 7 组插件（11 个包），不注入 files/、不改源码；
 #   唯一例外是仅 full 版应用的 patches/442 mac80211 临时兼容补丁（内核 7.3.9 移除 strncpy）：
 #   luci-app-zte-iptv (+ zte-iptv-omcproxy / zte-iptv-msd)  package/zte/
@@ -253,10 +254,13 @@ jobs:
             zwrt-ccache-${{ env.DEVICE }}-${{ env.VARIANT }}-
             zwrt-ccache-${{ env.DEVICE }}-
 
-      - name: Configure ${{ env.DEVICE_LABEL }} (plain)
+      - name: Configure ${{ env.DEVICE_LABEL }} (plain + audit plugins)
         if: matrix.variant == 'plain'
         working-directory: ZWRT
         run: |
+          set -o pipefail
+          # 在纯上游配置上仅追加 2 个审计包（luci-app-zte-audit 依赖 zte-audit）。
+          # 上游树有约 170 条 Kconfig 递归依赖，prompt 偶尔被隐藏，所以 defconfig 带一次重试。
           cat > .config <<EOF
           CONFIG_TARGET_zte=y
           CONFIG_TARGET_zte_zx279133=y
@@ -265,12 +269,57 @@ jobs:
           # ccache 加速（CONFIG_CCACHE 依赖 CONFIG_DEVEL，缺一会被 defconfig 清掉）
           CONFIG_DEVEL=y
           CONFIG_CCACHE=y
+
+          # 审计插件（仅此 2 个包，其余配置与上游默认一致）
+          CONFIG_PACKAGE_luci-app-zte-audit=y
+          CONFIG_PACKAGE_zte-audit=y
           EOF
-          make defconfig
-          grep -E '^CONFIG_TARGET_(zte|zte_zx279133|zte_zx279133_DEVICE|ROOTFS_INITRAMFS)' .config | sort
-          test "$(grep -c "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y$" .config)" -eq 1
-          test "$(grep -c '^CONFIG_TARGET_ROOTFS_INITRAMFS=y$' .config)" -eq 1
-          test "$(grep -c '^CONFIG_CCACHE=y$' .config)" -eq 1
+
+          check() {
+            echo "--- 关键符号"
+            grep -E '^CONFIG_(TARGET_zte|TARGET_zte_zx279133_DEVICE|TARGET_ROOTFS_INITRAMFS|DEVEL|CCACHE|PACKAGE_luci-app-zte-audit|PACKAGE_zte-audit)' .config | sort
+            echo "--- 逐个校验"
+            FAIL=0
+            for sym in \
+              CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE} \
+              CONFIG_TARGET_ROOTFS_INITRAMFS \
+              CONFIG_CCACHE \
+              CONFIG_PACKAGE_luci-app-zte-audit \
+              CONFIG_PACKAGE_zte-audit
+            do
+              if grep -qx "${sym}=y" .config; then
+                echo "OK   ${sym}"
+              else
+                echo "MISS ${sym}"
+                FAIL=1
+              fi
+            done
+            return $FAIL
+          }
+
+          make defconfig 2>&1 | tee defconfig.log
+          echo "--- defconfig WARNING"
+          grep -i '^warning' defconfig.log || echo "(无)"
+
+          if ! check; then
+            echo "==> 第一轮有符号被 Kconfig 丢弃，追加后重跑一次 defconfig"
+            cat >> .config <<EOF
+          CONFIG_TARGET_zte=y
+          CONFIG_TARGET_zte_zx279133=y
+          CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=y
+          CONFIG_TARGET_ROOTFS_INITRAMFS=y
+          CONFIG_DEVEL=y
+          CONFIG_CCACHE=y
+          CONFIG_PACKAGE_luci-app-zte-audit=y
+          CONFIG_PACKAGE_zte-audit=y
+          EOF
+            make defconfig 2>&1 | tee -a defconfig.log
+            if ! check; then
+              echo "::error::关键符号第二轮仍未生效，停止构建（见 defconfig.log）"
+              exit 1
+            fi
+          fi
+          echo "✓ 全部关键符号就绪"
           echo "ARCH=$(grep -oP '(?<=^CONFIG_TARGET_ARCH_PACKAGES=")[^"]+' .config || true)"
 
       - name: Configure ${{ env.DEVICE_LABEL }} + plugins (full)
@@ -398,6 +447,27 @@ jobs:
           echo "===== ccache 命中率统计 ====="
           ccache -s || true
           df -h /
+
+      - name: Verify audit packages in image (plain)
+        if: matrix.variant == 'plain'
+        working-directory: ZWRT
+        run: |
+          # plain 版约定：2 个审计包必须进镜像，缺一即失败
+          man=$(find bin/targets -type f -name '*.manifest' ! -path '*/packages/*' | head -1)
+          echo "manifest: $man"
+          if [ -z "$man" ]; then
+            echo "::error::未找到镜像 manifest，无法校验插件是否进镜像"
+            exit 1
+          fi
+          cat "$man"
+          for p in luci-app-zte-audit zte-audit; do
+            if grep -qE "^${p} " "$man"; then
+              echo "OK   镜像包含 $p"
+            else
+              echo "::error::镜像里没有 $p"
+              exit 1
+            fi
+          done
 
       - name: Verify image packages (full)
         if: matrix.variant == 'full'
