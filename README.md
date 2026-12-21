@@ -2,7 +2,7 @@
 
 GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN G7615AV5**（FTTR Wi-Fi 6 主网关，HW V2.0）固件。
 
-**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码，只用 `.config` 选择机型与插件。plain 版为上游默认配置 + 审计 2 包（不改任何源码、零补丁）；唯一例外是 full 版构建前临时套用 1 个 mac80211 编译兼容补丁（见下），上游修复后即移除。
+**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码、零补丁，只用 `.config` 选择机型与插件。plain 版为上游默认配置 + 审计 2 包；full 版额外编入 7 组插件（17 个包）。
 
 ## 机型信息
 
@@ -39,8 +39,6 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）
 - `luci-app-zmesh` + `zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `zmesh-agent` + `prplmesh` + `prplmesh-helper` + `wpad-openssl` — 完整 Mesh 套件：ZMesh 控制面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）、受控端微代理与 prplMesh EasyMesh R2 控制器/代理（完整版 wpad 提供 WPS / 802.11k-v-r / STA 模式）
 - `luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）
-
-**临时补丁（仅 full 版）**：上游内核 7.3.9 移除了 `strncpy`，而 backports 6.18.67 的 `net/mac80211/trace.h` 仍在调用它，会导致 modpost 报 `symbol 'strncpy' undefined`。**仅 full 变体**构建前会把仓库内 `patches/442-mac80211-trace-use-strscpy.patch` 拷入上游 `package/kernel/mac80211/patches/build/`（quilt 自动应用，把该调用改为 `strscpy`）；plain 变体不做任何补丁，保持纯上游。这是唯一一处非上游内容，上游修复后删除即可。
 
 full 版为支持 eBPF（mcfast）额外启用宿主 LLVM 工具链（不再启用内核 BTF）；
 编译后会校验 manifest 中 17 个包全部进镜像，缺一即失败。

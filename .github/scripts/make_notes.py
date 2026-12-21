@@ -190,11 +190,11 @@ def main() -> int:
 
     lines: list[str] = []
     if has_full and has_plain:
-        build_note = ("plain 版仅通过 .config 追加审计 2 包（源码零改动）；full 版额外应用 1 个临时 mac80211 "
-                      "编译兼容补丁（`442-mac80211-trace-use-strscpy`）。")
+        build_note = "plain 版仅通过 .config 追加审计 2 包，full 版额外编入 7 组插件（17 个包），均不改动源码。"
     elif has_full:
-        build_note = ("仅额外应用 1 个临时 mac80211 编译兼容补丁"
-                      "（`442-mac80211-trace-use-strscpy`）。")
+        build_note = "仅通过 .config 追加 7 组插件（17 个包），不改动源码。"
+    elif has_plain:
+        build_note = "仅通过 .config 追加审计 2 包，不改动源码。"
     else:
         build_note = ""
     lines.append(
@@ -223,9 +223,8 @@ def main() -> int:
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
     if has_full:
-        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，17 个包）；"
-                     "临时 mac80211 兼容补丁仅 full 版应用"
-                     "（内核 7.3.9 移除 `strncpy`，上游修复后移除），plain 版零改动")
+        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，17 个包），"
+                     "未对源码做任何修改")
     else:
         lines.append("- 仅选择机型并追加审计插件（plain，2 个包）：未对源码做任何修改")
     lines.append("")
@@ -237,8 +236,7 @@ def main() -> int:
         lines.append(f"- {PLUGIN_GROUPS[-1]}")
         lines.append("")
     if has_full:
-        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（17 个包）"
-                     "（构建前临时应用 `442-mac80211-trace-use-strscpy` 兼容补丁）：")
+        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（17 个包）：")
         lines.append("")
         lines.extend(f"- {g}" for g in PLUGIN_GROUPS)
         lines.append("")
