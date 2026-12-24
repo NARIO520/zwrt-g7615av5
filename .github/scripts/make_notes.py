@@ -37,6 +37,7 @@ PLUGIN_GROUPS = [
     "`mcfast` — 组播入口 eBPF 快转",
     "`luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）",
     "`luci-app-zmesh` + `zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `zmesh-agent` + `prplmesh` + `prplmesh-helper` + `wpad-openssl` — 完整 Mesh 套件：ZMesh 控制面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）、受控端微代理与 prplMesh EasyMesh R2 控制器/代理（完整版 wpad 提供 WPS / 802.11k-v-r / STA 模式）",
+    "`luci-app-zte-oc` — ZX279133 NPU / CCI / NPPT 频率调节（运行时超频，带 20 秒确认/回滚与开机崩溃哨兵）",
     "`luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）",
 ]
 
@@ -190,9 +191,9 @@ def main() -> int:
 
     lines: list[str] = []
     if has_full and has_plain:
-        build_note = "plain 版仅通过 .config 追加审计 2 包，full 版额外编入 7 组插件（17 个包），均不改动源码。"
+        build_note = "plain 版仅通过 .config 追加审计 2 包，full 版额外编入 8 组插件（18 个包），均不改动源码。"
     elif has_full:
-        build_note = "仅通过 .config 追加 7 组插件（17 个包），不改动源码。"
+        build_note = "仅通过 .config 追加 8 组插件（18 个包），不改动源码。"
     elif has_plain:
         build_note = "仅通过 .config 追加审计 2 包，不改动源码。"
     else:
@@ -223,7 +224,7 @@ def main() -> int:
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
     if has_full:
-        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，17 个包），"
+        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，18 个包），"
                      "未对源码做任何修改")
     else:
         lines.append("- 仅选择机型并追加审计插件（plain，2 个包）：未对源码做任何修改")
@@ -236,7 +237,7 @@ def main() -> int:
         lines.append(f"- {PLUGIN_GROUPS[-1]}")
         lines.append("")
     if has_full:
-        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 7 组插件（17 个包）：")
+        lines.append("**full 版**（文件名带 `-full` 后缀）额外编入 8 组插件（18 个包）：")
         lines.append("")
         lines.extend(f"- {g}" for g in PLUGIN_GROUPS)
         lines.append("")
