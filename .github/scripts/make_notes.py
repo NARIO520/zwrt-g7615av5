@@ -169,7 +169,7 @@ def main() -> int:
     has_plain = "plain" in variants
     variant_names: list[str] = []
     if has_plain:
-        variant_names.append("plain 上游默认 + 审计 2 包")
+        variant_names.append("plain 上游默认 + 审计 2 包 + 频率调节")
     if has_full:
         variant_names.append("full 含插件版")
     variant_desc = " + ".join(variant_names)
@@ -191,11 +191,11 @@ def main() -> int:
 
     lines: list[str] = []
     if has_full and has_plain:
-        build_note = "plain 版仅通过 .config 追加审计 2 包，full 版额外编入 8 组插件（18 个包），均不改动源码。"
+        build_note = "plain 版仅通过 .config 追加审计 2 包 + 频率调节（3 个包），full 版额外编入 8 组插件（18 个包），均不改动源码。"
     elif has_full:
         build_note = "仅通过 .config 追加 8 组插件（18 个包），不改动源码。"
     elif has_plain:
-        build_note = "仅通过 .config 追加审计 2 包，不改动源码。"
+        build_note = "仅通过 .config 追加审计 2 包 + 频率调节（3 个包），不改动源码。"
     else:
         build_note = ""
     lines.append(
@@ -224,16 +224,17 @@ def main() -> int:
     )
     lines.append(f"- 基线：ImmortalWrt `openwrt-{base_ver}`，内核 Linux {kernel_ver}")
     if has_full:
-        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）或追加插件（full，18 个包），"
+        lines.append("- 仅选择机型并追加审计与频率调节插件（plain，3 个包）或追加插件（full，18 个包），"
                      "未对源码做任何修改")
     else:
-        lines.append("- 仅选择机型并追加审计插件（plain，2 个包）：未对源码做任何修改")
+        lines.append("- 仅选择机型并追加审计与频率调节插件（plain，3 个包）：未对源码做任何修改")
     lines.append("")
     lines.append("### 插件信息")
     lines.append("")
     if has_plain:
-        lines.append("**plain 版**（默认文件名）：上游默认 + 审计插件（2 个包）、无任何源码改动（纯上游零补丁）：")
+        lines.append("**plain 版**（默认文件名）：上游默认 + 审计插件 + 频率调节（3 个包）、无任何源码改动（纯上游零补丁）：")
         lines.append("")
+        lines.append(f"- {PLUGIN_GROUPS[-2]}")
         lines.append(f"- {PLUGIN_GROUPS[-1]}")
         lines.append("")
     if has_full:
