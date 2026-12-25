@@ -37,7 +37,7 @@ PLUGIN_GROUPS = [
     "`mcfast` — 组播入口 eBPF 快转",
     "`luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）",
     "`luci-app-zmesh` + `zmeshd` + `zmeshd-ir` + `zmesh-ctl` + `zmesh-agent` + `prplmesh` + `prplmesh-helper` + `wpad-openssl` — 完整 Mesh 套件：ZMesh 控制面（原厂/零注入 EasyMesh / AiMesh / QWRT 纳管 / FTTR 零配置）、受控端微代理与 prplMesh EasyMesh R2 控制器/代理（完整版 wpad 提供 WPS / 802.11k-v-r / STA 模式）",
-    "`luci-app-zte-oc` + `luci-i18n-zte-oc-zh-cn` — ZX279133 NPU / CCI / NPPT 频率调节（运行时超频，带 20 秒确认/回滚与开机崩溃哨兵；含简体中文翻译）",
+    "`luci-app-zte-oc` — ZX279133 NPU / CCI / NPPT 频率调节（运行时超频，带 20 秒确认/回滚与开机崩溃哨兵）",
     "`luci-app-zte-audit` + `zte-audit` — NPU 协调 L7 行为审计（QUICv2 数据面 / SQM mark / 流式快照）",
 ]
 
