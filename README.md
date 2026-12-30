@@ -2,7 +2,7 @@
 
 GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **ZTE ZXHN G7615AV5**（FTTR Wi-Fi 6 主网关，HW V2.0）固件。
 
-**纯上游编译**：直接克隆上游 `next`，不注入 `files/`、不改任何源码、零补丁，只用 `.config` 选择机型与插件。plain 版为上游默认配置 + 审计 2 包 + 频率调节（`luci-app-zte-oc`）；full 版额外编入 8 组插件（18 个包）。
+**纯上游编译**：直接克隆上游默认分支 `master`（v4.0 · NNP 架构），不注入 `files/`、不改任何源码、零补丁，只用 `.config` 选择机型与插件。plain 版为上游默认配置 + 审计 2 包 + 频率调节（`luci-app-zte-oc`）；full 版额外编入 8 组插件（18 个包）。
 
 ## 机型信息
 
@@ -68,7 +68,7 @@ Actions artifact 名为 `zwrt-G7615AV5-{plain,full}-<上游短 SHA>`，Release t
 
 ## 刷机红线
 
-TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/fxfall/ZWRT/blob/next/docs/README.md)。
+TTL 刷机教程与分区说明见上游 [`docs/README.md`](https://github.com/fxfall/ZWRT/blob/master/docs/README.md)。
 本仓库只负责编译，**不保证**刷机安全性；首次刷写务必先 TTL/TFTP 引导 `initramfs.itb`，确认 PON 注册、Wi-Fi 与网口正常后再写 flash。
 
 ## 注意
